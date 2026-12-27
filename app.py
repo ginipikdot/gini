@@ -1,19 +1,35 @@
 import streamlit as st
+from google import genai
 
 st.title("🤖 Gini")
+
+client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
 if "chat" not in st.session_state:
     st.session_state.chat = []
 
+for who, text in st.session_state.chat:
+    st.chat_message(who).write(text)
+
 msg = st.chat_input("কিছু লিখুন...")
 
 if msg:
-    if "হ্যালো" in msg:
-        reply = "হ্যালো! আমি Gini। কেমন আছেন?"
-    else:
-        reply = "আমি এখনো শিখছি।"
-    st.session_state.chat.append(("user", msg))
-    st.session_state.chat.append(("assistant", reply))
+    st.chat_message("user").write(msg)
 
-for who, text in st.session_state.chat:
-    st.chat_message(who).write(text)
+    history = []
+    for who, text in st.session_state.chat + [("user", msg)]:
+        role = "user" if who == "user" else "model"
+        history.append({"role": role, "parts": [{"text": text}]})
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=history,
+            config={"system_instruction": "তোমার নাম Gini। সহজ বাংলায় উত্তর দাও।"},
+        )
+        reply = response.text
+        st.chat_message("assistant").write(reply)
+        st.session_state.chat.append(("user", msg))
+        st.session_state.chat.append(("assistant", reply))
+    except Exception as e:
+        st.error(f"সমস্যা হয়েছে: {e}")

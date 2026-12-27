@@ -4,6 +4,23 @@ from google import genai
 st.title("🤖 Gini")
 
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+
+
+def ask_gini(history):
+    error = None
+    for name in models:
+        try:
+            response = client.models.generate_content(
+                model=name,
+                contents=history,
+                config={"system_instruction": "তোমার নাম Gini। সহজ বাংলায় উত্তর দাও।"},
+            )
+            return response.text
+        except Exception as e:
+            error = e
+    raise error
+
 
 if "chat" not in st.session_state:
     st.session_state.chat = []
@@ -21,21 +38,8 @@ if msg:
         role = "user" if who == "user" else "model"
         history.append({"role": role, "parts": [{"text": text}]})
 
-        try:
-        for name in ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]:
-            try:
-                response = client.models.generate_content(
-                    model=name,
-                    contents=history,
-                    config={"system_instruction": "তোমার নাম Gini। সহজ বাংলায় উত্তর দাও।"},
-                )
-                break
-            except Exception as e:
-                error = e
-        else:
-            raise error
-
-        reply = response.text
+    try:
+        reply = ask_gini(history)
         st.chat_message("assistant").write(reply)
         st.session_state.chat.append(("user", msg))
         st.session_state.chat.append(("assistant", reply))

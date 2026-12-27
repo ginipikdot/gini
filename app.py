@@ -21,12 +21,20 @@ if msg:
         role = "user" if who == "user" else "model"
         history.append({"role": role, "parts": [{"text": text}]})
 
-    try:
-        response = client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=history,
-            config={"system_instruction": "তোমার নাম Gini। সহজ বাংলায় উত্তর দাও।"},
-        )
+        try:
+        for name in ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]:
+            try:
+                response = client.models.generate_content(
+                    model=name,
+                    contents=history,
+                    config={"system_instruction": "তোমার নাম Gini। সহজ বাংলায় উত্তর দাও।"},
+                )
+                break
+            except Exception as e:
+                error = e
+        else:
+            raise error
+
         reply = response.text
         st.chat_message("assistant").write(reply)
         st.session_state.chat.append(("user", msg))
